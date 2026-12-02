@@ -561,9 +561,22 @@ namespace QuestPatcher.Core
         {
             string pushPath = $"/data/local/tmp/{Guid.NewGuid()}.apk";
 
-            await RunCommand($"push {apkPath.EscapeProc()} {pushPath}");
-            await RunShellCommand($"pm install {pushPath}");
-            await RunShellCommand($"rm {pushPath}");
+            try
+            {
+                await RunCommand($"push {apkPath.EscapeProc()} {pushPath}");
+                await RunShellCommand($"pm install {pushPath}");
+            }
+            finally
+            {
+                try
+                {
+                    await RunShellCommand($"rm -f {pushPath}");
+                }
+                catch (AdbException ex)
+                {
+                    Log.Warning(ex, "Failed to delete the pushed APK {Path}", pushPath);
+                }
+            }
         }
 
         public async Task<bool> Exists(string path)
