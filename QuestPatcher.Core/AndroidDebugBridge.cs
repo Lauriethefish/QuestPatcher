@@ -581,9 +581,17 @@ namespace QuestPatcher.Core
 
         public async Task<bool> Exists(string path)
         {
-            var output = await RunShellCommand($"stat {path.WithForwardSlashes().EscapeBash()}");
-
-            return output.ExitCode == 0;
+            // stat exits with 1 for a missing path, but so does adb when the device is disconnected.
+            // Not allowing exit code 1 keeps RunCommand's reconnect prompts for the latter.
+            try
+            {
+                await RunShellCommand($"stat {path.WithForwardSlashes().EscapeBash()}");
+                return true;
+            }
+            catch (AdbException ex) when (ex.Message.Contains("No such file or directory"))
+            {
+                return false;
+            }
         }
 
         public async Task CreateDirectory(string path)
