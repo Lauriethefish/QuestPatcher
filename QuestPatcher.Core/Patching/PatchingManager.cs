@@ -768,12 +768,18 @@ namespace QuestPatcher.Core.Patching
                 }
             }
 
-            // Recreate the mod directories as they will not be present after the uninstall/backup restore
-            await _modManager.CreateModDirectories();
-            // When repatching, certain mods may have been deleted when the app was uninstalled, so we will check for this
-            await _modManager.UpdateModsStatus();
-
-            await _installManager.NewApkInstalled(_patchedApkPath);
+            try
+            {
+                // Recreate the mod directories as they will not be present after the uninstall/backup restore
+                await _modManager.CreateModDirectories();
+                // When repatching, certain mods may have been deleted when the app was uninstalled, so we will check for this
+                await _modManager.UpdateModsStatus();
+            }
+            finally
+            {
+                // The patched APK is installed even if setting up the mod directories failed.
+                await _installManager.NewApkInstalled(_patchedApkPath);
+            }
 
             Log.Information("Patching complete!");
             return true;
