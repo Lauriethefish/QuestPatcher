@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using Avalonia.Input;
 using QuestPatcher.Core;
@@ -41,16 +40,13 @@ namespace QuestPatcher.ViewModels
         public string Version => VersionUtil.QuestPatcherVersion.ToString();
 
         public Config Config { get; }
-        public ApkInfo AppInfo
-        {
-            get
-            {
-                Debug.Assert(_installManager.InstalledApp != null);
-                return _installManager.InstalledApp;
-            }
-        }
 
-        public bool NeedsPatchingView => PatchingView.IsPatchingInProgress || !AppInfo.IsModded;
+        /// <summary>
+        /// The installed app. Can be null when QuestPatcher reloads, or after the app was uninstalled in tools.
+        /// </summary>
+        public ApkInfo? AppInfo => _installManager.InstalledApp;
+
+        public bool NeedsPatchingView => PatchingView.IsPatchingInProgress || AppInfo?.IsModded != true;
 
         private readonly InstallManager _installManager;
         private readonly BrowseImportManager _browseManager;
