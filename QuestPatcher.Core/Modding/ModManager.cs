@@ -79,6 +79,9 @@ namespace QuestPatcher.Core.Modding
 
         private ModConfig? _modConfig;
         private bool _awaitingConfigSave;
+        // The app that the mods' file copies were registered for.
+        // It will no longer be the selected app during reset after changing app
+        private string? _loadedAppId;
 
 
         public ModManager(Config config, AndroidDebugBridge debugBridge, OtherFilesManager otherFilesManager)
@@ -145,6 +148,21 @@ namespace QuestPatcher.Core.Modding
         /// </summary>
         public void Reset()
         {
+            // The file copies are registered again when the mods are loaded again
+            if (_loadedAppId != null)
+            {
+                foreach (var mods in new[] { Mods, Libraries })
+                {
+                    foreach (var mod in mods)
+                    {
+                        foreach (var copyType in mod.FileCopyTypes)
+                        {
+                            _otherFilesManager.RemoveFileCopy(_loadedAppId, copyType);
+                        }
+                    }
+                }
+            }
+
             Mods.Clear();
             Libraries.Clear();
             _modConfig = null;
@@ -207,6 +225,7 @@ namespace QuestPatcher.Core.Modding
         public async Task LoadModsForCurrentApp()
         {
             Log.Information("Loading mods . . .");
+            _loadedAppId = _config.AppId;
             await CreateModDirectories();
 
             // If a config file exists, we'll need to load our mods from it
