@@ -405,9 +405,9 @@ namespace QuestPatcher.Core
                     Log.Verbose("Exit code: {ExitCode}", output.ExitCode);
                 }
 
-                // Command execution was a success if the exit code was zero or an allowed exit code
+                // Command execution was a success if the exit code was zero
                 // -1073740940 is always allowed as some ADB installations return it randomly, even when commands are successful.
-                if (output.ExitCode == 0 || allowedExitCodes.Contains(output.ExitCode) || output.ExitCode == -1073740940) { return output; }
+                if (output.ExitCode == 0 || output.ExitCode == -1073740940) { return output; }
 
                 string allOutput = (output.StandardOutput + output.ErrorOutput).Trim();
 
@@ -426,6 +426,11 @@ namespace QuestPatcher.Core
                     Log.Warning("Selected device no longer found. Choosing a new device");
                     _selectedDevice = null;
                     chosenDeviceId = await GetAdbDeviceId(); // Find a new device to use.
+                }
+                // Only checked after the disconnections, since ADB returns 1 for them as well, which is also an allowed exit code for some commands
+                else if (allowedExitCodes.Contains(output.ExitCode))
+                {
+                    return output;
                 }
                 else
                 {
