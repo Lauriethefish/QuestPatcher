@@ -155,12 +155,15 @@ namespace QuestPatcher
             // Download the data to a temporary file. This is necessary as we need a seekable stream.
             var tempFile = new TempFile();
             HttpContentHeaders headers;
+            // Another operation may be running, whose lock must not be released here
+            var startedOperation = false;
             try
             {
                 if (_locker.IsFree)
                 {
                     // Make sure that the download progress bar is visible
                     _locker.StartOperation();
+                    startedOperation = true;
                 }
 
                 // TODO: Should probably make DownloadUri also take a Uri to encourage better error handling when parsing in other parts of the app.
@@ -180,7 +183,10 @@ namespace QuestPatcher
             }
             finally
             {
-                _locker.FinishOperation();
+                if (startedOperation)
+                {
+                    _locker.FinishOperation();
+                }
             }
 
             // Get the file name/extension from the headers

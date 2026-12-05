@@ -179,12 +179,17 @@ namespace QuestPatcher.Core.Modding
                     AddMod(mod);
                     _modManager.ModLoadedCallback(mod);
                 }
-                catch (Exception ex)
+                catch (InvalidModException ex)
                 {
                     Log.Error("Failed to parse legacy mod at {ModPath}. \nThe mod has been skipped and the folder will be deleted to avoid future issues.", legacyFolder);
                     await _debugBridge.RemoveDirectory(legacyFolder);
                     
                     Log.Debug(ex, "Mod load failure stack trace");
+                }
+                catch (Exception ex)
+                {
+                    // e.g. an ADB error, which doesn't mean that the mod is broken
+                    Log.Error(ex, "Failed to load legacy mod at {ModPath}, skipping it", legacyFolder);
                 }
             }
         }

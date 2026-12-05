@@ -586,9 +586,10 @@ namespace QuestPatcher.Core.Patching
 
         /// <summary>
         /// Begins patching the currently installed APK, then uninstalls it and installs the modded copy. (must be pulled before calling this)
-        /// <exception cref="FileDownloadFailedException">If downloading files necessary to mod the APK fails</exception>
         /// </summary>
-        public async Task PatchApp()
+        /// <returns>Whether the app was patched. False if the user cancelled.</returns>
+        /// <exception cref="FileDownloadFailedException">If downloading files necessary to mod the APK fails</exception>
+        public async Task<bool> PatchApp()
         {
             if (InstalledApp == null)
             {
@@ -609,7 +610,7 @@ namespace QuestPatcher.Core.Patching
                     Log.Warning("App is 32 bit!");
                     if (!await _prompter.Prompt32Bit()) // Prompt the user to ask if they would like to continue, even though BS-hook doesn't work on 32 bit apps
                     {
-                        return;
+                        return false;
                     }
                 }
             }
@@ -619,7 +620,7 @@ namespace QuestPatcher.Core.Patching
                 Log.Warning("APK contains unknown modloader");
                 if (!await _prompter.PromptUnknownModLoader())
                 {
-                    return;
+                    return false;
                 }
             }
 
@@ -665,7 +666,7 @@ namespace QuestPatcher.Core.Patching
             {
                 if (!await _prompter.PromptUnstrippedUnityUnavailable())
                 {
-                    return;
+                    return false;
                 }
             }
 
@@ -767,14 +768,21 @@ namespace QuestPatcher.Core.Patching
                 }
             }
 
-            // Recreate the mod directories as they will not be present after the uninstall/backup restore
-            await _modManager.CreateModDirectories();
-            // When repatching, certain mods may have been deleted when the app was uninstalled, so we will check for this
-            await _modManager.UpdateModsStatus();
-
-            await _installManager.NewApkInstalled(_patchedApkPath);
+            try
+            {
+                // Recreate the mod directories as they will not be present after the uninstall/backup restore
+                await _modManager.CreateModDirectories();
+                // When repatching, certain mods may have been deleted when the app was uninstalled, so we will check for this
+                await _modManager.UpdateModsStatus();
+            }
+            finally
+            {
+                // The patched APK is installed even if setting up the mod directories failed.
+                await _installManager.NewApkInstalled(_patchedApkPath);
+            }
 
             Log.Information("Patching complete!");
+            return true;
 
         }
     }

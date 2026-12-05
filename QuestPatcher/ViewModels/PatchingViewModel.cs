@@ -57,9 +57,10 @@ namespace QuestPatcher.ViewModels
         {
             IsPatchingInProgress = true;
             Locker.StartOperation();
+            var patched = false;
             try
             {
-                await _patchingManager.PatchApp();
+                patched = await _patchingManager.PatchApp();
             }
             catch (FileDownloadFailedException ex)
             {
@@ -94,7 +95,7 @@ namespace QuestPatcher.ViewModels
                 Locker.FinishOperation();
             }
 
-            if (_installManager.InstalledApp?.IsModded ?? false)
+            if (patched)
             {
                 // Display a dialogue to give the user some info about what to expect next, and to avoid them pressing restore app by mistake
                 Log.Debug("Patching completed successfully, displaying info dialogue");

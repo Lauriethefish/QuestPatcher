@@ -88,26 +88,34 @@ namespace QuestPatcher.Core
             // Otherwise, we will check for the modern "modded.json" tag
             if (apk.ContainsFile(JsonTagName))
             {
-                using var jsonStream = await apk.OpenReaderAsync(JsonTagName);
-
-                var tag = await JsonSerializer.DeserializeAsync<ModdedTag>(jsonStream, TagSerializerOptions);
-                if (tag != null)
+                ModdedTag? tag;
+                try
                 {
-                    if (tag.ModloaderName.Equals("QuestLoader", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Log.Information("APK is modded with QuestLoader");
-                        return ModLoader.QuestLoader;
-                    }
-                    else if (tag.ModloaderName.Equals("Scotland2", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Log.Information("APK is modded with Scotland2");
-                        return ModLoader.Scotland2;
-                    }
-                    else
-                    {
-                        Log.Warning("Unknown modloader found in APK: {ModloaderName}", tag.ModloaderName);
-                        return ModLoader.Unknown;
-                    }
+                    using var jsonStream = await apk.OpenReaderAsync(JsonTagName);
+                    tag = await JsonSerializer.DeserializeAsync<ModdedTag>(jsonStream, TagSerializerOptions);
+                }
+                catch (JsonException ex)
+                {
+                    Log.Warning(ex, "Failed to read the modded tag, the modloader is unknown");
+                    return ModLoader.Unknown;
+                }
+
+                // A tag without a modloader name counts as an unknown modloader
+                string? modloaderName = tag?.ModloaderName;
+                if (string.Equals(modloaderName, "QuestLoader", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Information("APK is modded with QuestLoader");
+                    return ModLoader.QuestLoader;
+                }
+                else if (string.Equals(modloaderName, "Scotland2", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log.Information("APK is modded with Scotland2");
+                    return ModLoader.Scotland2;
+                }
+                else
+                {
+                    Log.Warning("Unknown modloader found in APK: {ModloaderName}", modloaderName);
+                    return ModLoader.Unknown;
                 }
             }
 
